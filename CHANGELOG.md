@@ -10,6 +10,10 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The arm64 image carries arm64 tools.** `helm` and `kubectl` in the arm64 image were the amd64 builds, up to 0.1.3: the Dockerfile gave the target architecture a default, and that default replaced the value the builder sets. They ran only where the machine could emulate amd64.
+
 ### Changed
 
 - **A release builds faster.** The arm64 half of the image is built on an arm64 machine, where it was built under emulation.

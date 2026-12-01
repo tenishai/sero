@@ -44,7 +44,9 @@ RUN uv export --frozen --no-dev --extra postgres -o requirements.txt
 # and their unpacked trees out of the shipped image.
 FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f AS tools
 
-ARG TARGETARCH=amd64
+# No default here: a default overrides the value the builder sets, and the arm64 image
+# then carries amd64 binaries (it did, up to 0.1.3).
+ARG TARGETARCH
 # Pinned in docs/versions.md. Bumps are their own reviewed PR.
 ARG HELM_VERSION=4.2.1
 ARG KUBECTL_VERSION=1.37.0
