@@ -10,6 +10,10 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+### Changed
+
+- **A release builds faster.** The arm64 half of the image is built on an arm64 machine, where it was built under emulation.
+
 ### Removed
 
 - **The dated spec and plan under `docs/specs/` and `docs/plans/` are no longer in the tree.** They were working notes. The decisions the spec recorded (D13 to D18) now sit in `docs/design.md` with the earlier ones; the files are in the history, last at [v0.1.3](https://github.com/tenishai/sero/tree/v0.1.3/docs).
