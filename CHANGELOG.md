@@ -10,6 +10,8 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-02
+
 ### Added
 
 - **A Sero on SQLite can move to PostgreSQL and keep its history.** `python -m sero.datastore.copy_db` copies every table from the database in `SERO_COPY_FROM` to the one in `SERO_COPY_TO`, brings the target to head first, and reads both sides back before it commits; a copy that does not match row for row keeps nothing. The source is only read, so the SQLite file stays as the way back. See "Moving from SQLite to PostgreSQL" in `docs/backend.md`.
@@ -21,14 +23,11 @@ point of view, not a list of commit subjects.
 ### Changed
 
 - **A release builds faster.** The arm64 half of the image is built on an arm64 machine, where it was built under emulation.
+- **`.gitignore` opens with a block shared by every tenish repo** (keys, env files, local databases, Terraform state, editor folders), with this repo's own lines under it.
 
 ### Removed
 
 - **The dated spec and plan under `docs/specs/` and `docs/plans/` are no longer in the tree.** They were working notes. The decisions the spec recorded (D13 to D18) now sit in `docs/design.md` with the earlier ones; the files are in the history, last at [v0.1.3](https://github.com/tenishai/sero/tree/v0.1.3/docs).
-
-### Changed
-
-- **`.gitignore` opens with a block shared by every tenish repo** (keys, env files, local databases, Terraform state, editor folders), with this repo's own lines under it.
 
 ## [0.1.3] - 2026-11-23
 
