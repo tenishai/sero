@@ -2,7 +2,7 @@
 
 A release is a tag. Pushing `vX.Y.Z` runs `.github/workflows/release.yml`, which tests the
 tagged commit, builds and checks the image, publishes it, writes the GitHub release, and
-publishes the package to PyPI as `tenish-sero` by Trusted Publishing (its `pypi` job).
+publishes the package to PyPI as `tenish-sero` by Trusted Publishing (its `pypi-build` job builds the package with no upload token, and its `pypi` job publishes it).
 Nothing else builds a release image, and nobody uploads anything by hand.
 
 ## Cut a release
