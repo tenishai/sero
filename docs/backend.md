@@ -968,6 +968,30 @@ absent `SERO_DATABASE_URL` is not a failure; the process warns and starts.
 In an image, set `SERO_MIGRATIONS_DIR` or copy `migrations/` where the default
 expects it. See the environment table.
 
+### Moving from SQLite to PostgreSQL
+
+A Sero that started on a SQLite file can move to PostgreSQL without losing its
+requests, jobs or audit trail. Make an empty database and a user that owns it,
+stop Sero so nothing writes the file, and run the copy from the same version
+that wrote it:
+
+```
+SERO_COPY_FROM=sqlite:////data/sero.db \
+SERO_COPY_TO=postgresql+psycopg://sero:...@host:5432/sero \
+python -m sero.datastore.copy_db
+```
+
+It brings the target to head with the same migrations the backend runs at boot,
+copies every table in one transaction, and reads both sides back before it
+commits. A copy that does not match row for row keeps nothing. The file is only
+read, so it stays as the way back: point `SERO_DATABASE_URL` at it again.
+
+Then set `SERO_DATABASE_URL` to the PostgreSQL URL and start Sero. `--check`
+reads the source alone and reports what PostgreSQL would refuse; `--replace`
+empties a target that already holds rows. Both URLs are read from the
+environment and are never printed. The secrets themselves are in OpenBao and
+do not move.
+
 ## Errors
 
 Every failure is one JSON object with an `error` string:

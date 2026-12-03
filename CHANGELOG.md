@@ -10,6 +10,10 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+### Added
+
+- **A Sero on SQLite can move to PostgreSQL and keep its history.** `python -m sero.datastore.copy_db` copies every table from the database in `SERO_COPY_FROM` to the one in `SERO_COPY_TO`, brings the target to head first, and reads both sides back before it commits; a copy that does not match row for row keeps nothing. The source is only read, so the SQLite file stays as the way back. See "Moving from SQLite to PostgreSQL" in `docs/backend.md`.
+
 ### Fixed
 
 - **The arm64 image carries arm64 tools.** `helm` and `kubectl` in the arm64 image were the amd64 builds, up to 0.1.3: the Dockerfile gave the target architecture a default, and that default replaced the value the builder sets. They ran only where the machine could emulate amd64.
