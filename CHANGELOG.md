@@ -10,6 +10,10 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+### Added
+
+- **A release tag publishes the package to PyPI.** `release.yml` has a `pypi` job that uploads the sdist and wheel, built at the tag and checked with `twine check --strict`, to `tenish-sero` by Trusted Publishing, after the image and the GitHub release. Before this, a version reached PyPI only when someone uploaded it by hand.
+
 ## [0.1.4] - 2026-12-02
 
 ### Added
