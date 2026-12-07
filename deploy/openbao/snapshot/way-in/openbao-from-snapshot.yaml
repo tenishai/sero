@@ -1,0 +1,37 @@
+# OpenBao lets the snapshot pod in.
+#
+# APPLY THIS ONLY WHERE ANOTHER RULE ALREADY LIMITS WHAT REACHES OPENBAO.
+#
+# A network rule that selects a pod shuts out everyone it does not list. On a
+# namespace with no rules, this one alone would be the first rule to select
+# OpenBao, and it lists only the snapshot pod: the backend and the External
+# Secrets Operator would lose OpenBao the moment it landed. That has happened.
+#
+# Where k8s/base is applied, `sero-default-deny` and `sero-openbao` already
+# select OpenBao, so this rule is needed there (the job cannot reach OpenBao
+# without it) and safe (rules add up; it takes nothing away from the others).
+# README.md has the one command that tells you which case a namespace is.
+#
+# It is its own object, beside the base's rule, so reapplying the base or
+# upgrading a chart leaves it alone and removing the snapshot removes it whole.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sero-openbao-from-snapshot
+  namespace: sero
+  labels:
+    app.kubernetes.io/name: sero-openbao-snapshot
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: openbao
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sero-openbao-snapshot
+      ports:
+        - protocol: TCP
+          port: 8200

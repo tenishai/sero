@@ -56,6 +56,7 @@ def jwt_role(
     bound_subject: str | None = None,
     user_claim: str = "sub",
     ttl: str = DEFAULT_TOKEN_TTL,
+    max_ttl: str | None = None,
 ) -> AuthRole:
     """A JWT auth role binding a workload identity to OpenBao policies.
 
@@ -63,6 +64,9 @@ def jwt_role(
     (e.g. a Kubernetes service account ``system:serviceaccount:ns:name``) or
     ``bound_audiences`` is required, so an unconstrained role cannot authenticate
     any token the provider issues.
+
+    ``max_ttl`` is the longest a token from this role can live, renewals
+    included. Unset, the mount's own ceiling applies.
     """
     if not policies:
         raise ConfigError(f"jwt role {name!r}: 'policies' must be non-empty")
@@ -85,6 +89,8 @@ def jwt_role(
         data["bound_audiences"] = list(bound_audiences)
     if bound_subject:
         data["bound_subject"] = bound_subject
+    if max_ttl:
+        data["token_max_ttl"] = max_ttl
     return AuthRole(name=name, data=data)
 
 

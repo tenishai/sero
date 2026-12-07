@@ -2,7 +2,7 @@
 #
 # validate-deploy.sh - contract check for the deploy manifests.
 #
-# Checks the three parts of the deploy layout:
+# Checks the parts of the deploy layout:
 #   * k8s/base       the manifests the deployment platform's generator
 #                    preserves, as a kustomization (repository root, where
 #                    that platform looks for them, next to gojira.yaml).
@@ -10,6 +10,10 @@
 #                    ClusterRole, and the binding the standalone path needs.
 #   * deploy/sero/standalone/   the Deployment and Service for a cluster
 #                    where that platform is not in use.
+#   * deploy/openbao/snapshot   the optional scheduled snapshot of OpenBao, as
+#                    a kustomization, and beside it the one rule that is applied
+#                    only where OpenBao is already limited (way-in/). Optional
+#                    means the base must not carry any of it; that is checked.
 #
 # One directory is deliberately outside all three: standalone/front-door/.
 # Neither the kubectl glob below nor "kubectl apply -f <dir>" recurses, so
@@ -33,6 +37,8 @@
 #         kubectl apply --dry-run=client -k k8s/base
 #         kubectl apply --dry-run=client -f k8s/cluster/
 #         kubectl apply --dry-run=client -f deploy/sero/standalone/
+#         kubectl apply --dry-run=client -k deploy/openbao/snapshot
+#         kubectl apply --dry-run=client -f deploy/openbao/snapshot/way-in/
 #     which is full schema validation and the real gate.
 #
 #   * With no cluster (CI), it falls back to what can be checked locally, and
@@ -57,6 +63,7 @@ set -euo pipefail
 BASE_DIR="k8s/base"
 CLUSTER_DIR="k8s/cluster"
 STANDALONE_DIR="deploy/sero/standalone"
+SNAPSHOT_DIR="deploy/openbao/snapshot"
 
 # Every object each half must produce, as "<kind>/<name>". Kept here rather
 # than derived from the files, so deleting a file fails the check instead of
@@ -77,6 +84,14 @@ ClusterRoleBinding/sero
 STANDALONE_EXPECTED="
 Deployment/sero
 Service/sero
+"
+SNAPSHOT_EXPECTED="
+ServiceAccount/sero-openbao-snapshot
+NetworkPolicy/sero-openbao-snapshot
+CronJob/sero-openbao-snapshot
+"
+SNAPSHOT_WAY_IN_EXPECTED="
+NetworkPolicy/sero-openbao-from-snapshot
 "
 
 # kubectl, with the chosen context if there is one. A function rather than an
@@ -153,10 +168,13 @@ if cluster_reachable; then
   run "kustomize base" kctl apply --dry-run=client -k "$BASE_DIR" || fail=1
   run "cluster-scoped" kctl apply --dry-run=client -f "$CLUSTER_DIR/" || fail=1
   run "standalone"     kctl apply --dry-run=client -f "$STANDALONE_DIR/" || fail=1
+  run "snapshot"       kctl apply --dry-run=client -k "$SNAPSHOT_DIR" || fail=1
+  run "snapshot way-in" kctl apply --dry-run=client -f "$SNAPSHOT_DIR/way-in/" || fail=1
 else
   echo "mode: offline (no cluster reachable; malformed YAML and a missing"
   echo "      resource are caught, field-level schema is not)"
   run "kustomize base builds" kubectl kustomize "$BASE_DIR" || fail=1
+  run "kustomize snapshot builds" kubectl kustomize "$SNAPSHOT_DIR" || fail=1
 fi
 
 # The inventory check runs in both modes: the full mode proves every field is
@@ -164,7 +182,9 @@ fi
 built="$(mktemp)"
 cluster_all="$(mktemp)"
 standalone_all="$(mktemp)"
-trap 'rm -f "$built" "$cluster_all" "$standalone_all"' EXIT
+snapshot_built="$(mktemp)"
+snapshot_way_in="$(mktemp)"
+trap 'rm -f "$built" "$cluster_all" "$standalone_all" "$snapshot_built" "$snapshot_way_in"' EXIT
 
 if kubectl kustomize "$BASE_DIR" >"$built" 2>/dev/null; then
   check_inventory "base inventory" "$built" "$BASE_EXPECTED" || fail=1
@@ -198,6 +218,38 @@ for manifest in "$STANDALONE_DIR"/*.yaml; do
   cat "$manifest" >>"$standalone_all"
 done
 check_inventory "standalone inventory" "$standalone_all" "$STANDALONE_EXPECTED" || fail=1
+
+if kubectl kustomize "$SNAPSHOT_DIR" >"$snapshot_built" 2>/dev/null; then
+  check_inventory "snapshot inventory" "$snapshot_built" "$SNAPSHOT_EXPECTED" || fail=1
+else
+  echo "check: snapshot inventory ... FAILED (kustomize build failed)"
+  fail=1
+fi
+
+: >"$snapshot_way_in"
+for manifest in "$SNAPSHOT_DIR"/way-in/*.yaml; do
+  echo "---" >>"$snapshot_way_in"
+  cat "$manifest" >>"$snapshot_way_in"
+done
+check_inventory "snapshot way-in inventory" "$snapshot_way_in" "$SNAPSHOT_WAY_IN_EXPECTED" || fail=1
+
+# The snapshot is optional and off by default, so neither the base nor the
+# snapshot's own kustomization may pull in what an operator has to choose:
+# the base carries no snapshot object, and the way-in rule (which cuts OpenBao
+# off when it is the first rule to select it) is in neither.
+echo -n "check: the snapshot is not in the base, the way-in rule is in neither ... "
+stray="$(
+  { inventory "$built" | grep -F "sero-openbao-snapshot" || true; }
+  { inventory "$built" | grep -F "sero-openbao-from-snapshot" || true; }
+  { inventory "$snapshot_built" | grep -F "sero-openbao-from-snapshot" || true; }
+)"
+if [[ -n "$stray" ]]; then
+  echo "FAILED"
+  printf '%s\n' "$stray" | sed 's/^/  found: /'
+  fail=1
+else
+  echo "ok"
+fi
 
 if [[ $fail -ne 0 ]]; then
   echo "deploy validation failed"

@@ -94,6 +94,7 @@ from sero.config.loader import DeploymentConfig, load_deployment_config
 from sero.config.policies import baseline_team_policies, external_secrets_read
 from sero.config.seal import render_seal
 from sero.config.seal_values import render_seal_values
+from sero.config.snapshot import snapshot_policy, snapshot_role, snapshot_signin
 from sero.config.teams import ConfigError
 from sero.hygiene import has_url_userinfo
 from sero.install.eso import DEFAULT_NAMESPACE as ESO_NAMESPACE
@@ -423,7 +424,16 @@ def _build_root_config_plan(args: argparse.Namespace, config: DeploymentConfig |
 
     policies = [*baseline_team_policies(mount), external_secrets_read(mount)]
 
-    auth_methods = [jwt_auth(discovery_url=args.jwt_discovery_url)]
+    # The scheduled snapshot's sign-in, only where the config turns it on: a
+    # policy that reads the raft snapshot and a role for the job's own service
+    # account (deploy/openbao/snapshot).
+    workload_roles = []
+    snapshot = snapshot_signin(config)
+    if snapshot is not None:
+        policies.append(snapshot_policy())
+        workload_roles.append(snapshot_role(snapshot))
+
+    auth_methods = [jwt_auth(discovery_url=args.jwt_discovery_url, roles=workload_roles)]
     if args.oidc_discovery_url:
         missing = [
             flag

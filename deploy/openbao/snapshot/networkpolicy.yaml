@@ -1,0 +1,74 @@
+# What the snapshot pod may reach: names, its cloud identity, OpenBao, the store.
+# Nothing reaches the pod.
+#
+# This rule selects only the snapshot pod, so it is safe on any namespace: where
+# the namespace denies by default it is what lets the job work, and where the
+# namespace has no rules it limits this one pod and nobody else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sero-openbao-snapshot
+  namespace: sero
+  labels:
+    app.kubernetes.io/name: sero-openbao-snapshot
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sero-openbao-snapshot
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    # Name resolution, where the kube-dns pods answer.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Name resolution, where a link-local address on the node answers instead
+    # (a cloud provider's own DNS, or a node-local cache). A pod selector never
+    # matches that address. A pod with only the rule above cannot look up a
+    # single name on such a cluster, and the first thing it fails on is OpenBao.
+    # Port 80 on the same address is where the pod gets its cloud identity for
+    # a bucket.
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: TCP
+          port: 80
+    # Some clusters serve the pod's cloud identity from a second link-local
+    # address on its own port. Harmless where nothing listens there.
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.252/32
+      ports:
+        - protocol: TCP
+          port: 988
+    # OpenBao, in this same namespace.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: openbao
+      ports:
+        - protocol: TCP
+          port: 8200
+    # REPLACE: outbound https, for a bucket. Narrow it to the store's hosts, or
+    # delete the rule when SNAPSHOT_TO is a mounted directory.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443

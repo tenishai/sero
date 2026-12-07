@@ -1,0 +1,46 @@
+# Tells an operator when the newest copy of OpenBao is more than a day old.
+#
+# A Prometheus rule file (the `groups:` shape), so it loads as it is into
+# anything that evaluates Prometheus rules: a `rule_files:` entry, a ruler's
+# rules API, or the `spec:` of a PrometheusRule object. It is not a Kubernetes
+# manifest and nothing here applies it.
+#
+# Both rules read kube-state-metrics, which already reports every CronJob, so
+# the job itself exposes nothing and needs no scrape. A run that could not take,
+# check or store a snapshot exits non-zero, the Job fails, and the CronJob's
+# last successful time stays where it was: that is the whole signal.
+#
+# The schedule is every six hours, so a day is four missed runs.
+groups:
+  - name: sero-openbao-snapshot
+    rules:
+      - alert: OpenBaoSnapshotStale
+        expr: |
+          time() - max by (namespace, cronjob) (
+            kube_cronjob_status_last_successful_time{cronjob="sero-openbao-snapshot"}
+          ) > 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: The newest OpenBao snapshot is more than a day old
+          description: >-
+            The CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} last finished
+            cleanly {{ $value | humanizeDuration }} ago. Read the newest job's log:
+            its one line says which side refused (OpenBao's sign-in, the pod's cloud
+            identity, or the store).
+      # A job that has never once succeeded reports no last successful time at
+      # all, so the rule above stays silent for it. This one is that case.
+      - alert: OpenBaoSnapshotNeverSaved
+        expr: |
+          (time() - kube_cronjob_created{cronjob="sero-openbao-snapshot"} > 86400)
+          unless on (namespace, cronjob)
+          kube_cronjob_status_last_successful_time{cronjob="sero-openbao-snapshot"}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: The OpenBao snapshot job has never saved a copy
+          description: >-
+            The CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} is more than a
+            day old and has no clean run. Read the newest job's log.

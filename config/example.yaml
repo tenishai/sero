@@ -15,6 +15,13 @@ deployment:
   # is rejected rather than honoured. BAO_ADDR overrides the address.
   openbao:
     address: https://vault.example.com
+    # The optional scheduled snapshot (deploy/openbao/snapshot). Off unless a
+    # deployment turns it on. On, root-config also writes a policy that reads
+    # the raft snapshot and nothing else, and a role for the job's own service
+    # account. `namespace` (default sero) and `service_account` (default
+    # sero-openbao-snapshot) say which account that is.
+    snapshot:
+      enabled: false
   # Where the built UI lives, for the backend to serve. SERO_UI_DIST overrides
   # it. Omit both to run the API alone (the UI's dev server proxies to it).
   ui_dist: /srv/sero/ui

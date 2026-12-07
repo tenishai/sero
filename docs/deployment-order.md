@@ -75,7 +75,11 @@ then the auth methods (the workload JWT method always, and the human operator
 OIDC method when `--oidc-discovery-url` is given, per [baseline.md](baseline.md)),
 then a namespace for each team in the deployment config. This is the order
 `root_config_plan` in `src/sero/apply/plan.py` runs. The root-config command
-mounts and configures the auth methods but writes no roles on them. sero does not
+mounts and configures the auth methods and writes no roles on them, with one
+exception: when the deployment config turns the optional scheduled snapshot on
+(`deployment.openbao.snapshot.enabled`), it also writes the snapshot-only policy
+and the role the snapshot job signs in to
+([../deploy/openbao/snapshot](../deploy/openbao/snapshot/README.md)). sero does not
 render AppRole; enabling it is a manual step today.
 
 Prerequisite: phase 3 (initialized and unsealed, with a token that can configure
@@ -688,6 +692,12 @@ No ESO install (phase 6), no team clusters (phases 8 to 10), no private
 connectivity (phase 7), no observability (phase 5). Add each when something
 needs it. A platform cluster that only operates its own vault and backend needs
 none of them on day one.
+
+No copy of the vault either. A single node keeps every secret on one disk, so
+once it holds something you would miss, turn on the optional scheduled snapshot
+([../deploy/openbao/snapshot](../deploy/openbao/snapshot/README.md)) and read
+"A copy of OpenBao" in [operating.md](operating.md) for the restore and for what
+else has to be kept.
 
 ## Dependency summary
 

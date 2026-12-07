@@ -1,0 +1,94 @@
+# One raft snapshot of OpenBao every six hours, checked and stored outside
+# OpenBao's own disk. The pod runs `python -m sero.snapshot save` from the Sero
+# image, so there is no second image to build or pin.
+#
+# The pod holds no OpenBao token and reads no Secret. It mounts a service
+# account token the cluster makes for OpenBao (ten minutes), posts it to the
+# workload JWT sign-in, and takes the snapshot with the token it gets back,
+# which can read the snapshot path and nothing else. root-config writes that
+# sign-in when `deployment.openbao.snapshot.enabled` is true.
+#
+# Fill in the two angle-bracketed values before applying. The tool refuses a
+# SNAPSHOT_TO that still carries one.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sero-openbao-snapshot
+  namespace: sero
+  labels:
+    app.kubernetes.io/name: sero-openbao-snapshot
+spec:
+  schedule: "17 */6 * * *" # 00:17, 06:17, 12:17, 18:17 UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            # Not "sero" and not "openbao": those names are what the Services
+            # and the other network rules select, and a job pod that carried
+            # one would be sent traffic and given the other pod's rules.
+            app.kubernetes.io/name: sero-openbao-snapshot
+        spec:
+          serviceAccountName: sero-openbao-snapshot
+          # The only token in the pod is the projected one below.
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: snapshot
+              # The same image and tag the backend runs.
+              image: <registry-host>/<path>/sero:<tag>
+              command: ["python", "-m", "sero.snapshot", "save"]
+              env:
+                # Where copies go: gs://<bucket>/<prefix>, written as this
+                # pod's own cloud identity, or file:///<dir> for a directory
+                # mounted into the pod (README.md shows the volume).
+                - name: SNAPSHOT_TO
+                  value: "gs://<bucket>/<prefix>"
+                - name: SNAPSHOT_NAME
+                  value: sero-openbao
+                - name: BAO_ADDR
+                  value: http://sero-openbao.sero.svc:8200
+                - name: BAO_ROLE
+                  value: sero-openbao-snapshot
+                - name: BAO_JWT_FILE
+                  value: /var/run/secrets/openbao/token
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 96Mi
+                limits:
+                  cpu: 500m
+                  memory: 384Mi
+              volumeMounts:
+                - name: openbao-token
+                  mountPath: /var/run/secrets/openbao
+                  readOnly: true
+          volumes:
+            # A service account token made for OpenBao and nobody else: the
+            # audience is the one the role accepts, and it is good for ten
+            # minutes.
+            - name: openbao-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      audience: sero-openbao
+                      expirationSeconds: 600
+                      path: token

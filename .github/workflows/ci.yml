@@ -144,6 +144,23 @@ jobs:
           done
           echo "healthz did not answer 200 within 60s (last code: ${code:-none})" >&2
           exit 1
+      # The optional snapshot CronJob (deploy/openbao/snapshot) runs this same
+      # image with another command. Run that command the way the job's pod does
+      # (read-only root, nothing writable, nothing set) and hold it to the
+      # refusal it should give: that proves the module is in the image and
+      # starts there, without an OpenBao to talk to.
+      - name: The snapshot command starts and refuses a run that is not set up
+        run: |
+          set -euo pipefail
+          code=0
+          said="$(docker run --rm --read-only --entrypoint python sero:ci \
+            -m sero.snapshot save 2>&1)" || code=$?
+          echo "$said"
+          [ "$code" = "1" ] || { echo "expected exit 1, got $code" >&2; exit 1; }
+          case "$said" in
+            "no snapshot saved: not set: BAO_ADDR"*) ;;
+            *) echo "not the refusal expected" >&2; exit 1 ;;
+          esac
 
   ui:
     name: ui build
