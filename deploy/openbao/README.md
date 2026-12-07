@@ -14,6 +14,12 @@ rolled back independently of the cloud substrate.
 - `values/values-dev.yaml` - a dev overlay: single node, TLS disabled, Shamir
   unseal, small volumes. For local clusters only, never production.
 
+- `snapshot/` - optional, off by default: a CronJob that stores a checked raft
+  snapshot in a bucket or a mounted directory every six hours, signing in with
+  a role that can take a snapshot and nothing else. See
+  [snapshot/README.md](snapshot/README.md); the restore is in
+  [../../docs/operating.md](../../docs/operating.md).
+
 The chart itself is not vendored. Sero installs the upstream `openbao/openbao`
 chart at the exact version pinned in [../../docs/versions.md](../../docs/versions.md).
 
@@ -61,3 +67,4 @@ unseal material; the patterns in the values file are placeholders.
   config layer (the OpenBao SDK, D3b), applied after OpenBao is up.
 - It does not install the External Secrets Operator. That is the separate ESO
   bootstrap capability (D4a).
+- It does not keep a copy of the data unless you turn `snapshot/` on.

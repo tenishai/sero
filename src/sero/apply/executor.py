@@ -378,6 +378,7 @@ _SHOWABLE_FIELDS = frozenset(
         "user_claim",
         "token_policies",
         "token_ttl",
+        "token_max_ttl",
         "token_no_default_policy",
         "bound_audiences",
         "bound_subject",

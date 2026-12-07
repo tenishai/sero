@@ -1,0 +1,14 @@
+# The scheduled OpenBao snapshot. Optional, and off until someone applies it:
+# nothing else in this repository names this directory. README.md is the how.
+#
+# Two values have no default and are filled in by whoever turns it on, both in
+# cronjob.yaml: the image, and SNAPSHOT_TO (the bucket or directory copies go to).
+#
+# way-in/ is deliberately not listed here. It is applied only where another
+# network rule already limits what reaches OpenBao; see the file's own comment.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - serviceaccount.yaml
+  - networkpolicy.yaml
+  - cronjob.yaml
