@@ -10,6 +10,8 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-07
+
 ### Added
 
 - **OpenBao can keep a copy of itself, on a schedule.** `deploy/openbao/snapshot` is an optional CronJob, off by default, that takes a raft snapshot every six hours, checks it against the checksums it carries, and stores it in a bucket (`gs://`) or a mounted directory (`file://`). It runs `python -m sero.snapshot save` from the Sero image and holds no OpenBao token: it signs in as its own service account to a role that can read the snapshot path and nothing else. `root-config` writes that policy and role when `deployment.openbao.snapshot.enabled` is true, and writes nothing for it otherwise. The directory also carries the network rule the job's pod needs (both ways a cluster can answer names), a separate rule that lets the pod in to OpenBao for namespaces where OpenBao is already limited, and two alert rules for a newest copy more than a day old. `docs/operating.md` is new: what the other half of a copy is (the KMS key or the unseal keys), the restore for a running server and for a lost disk, and a rehearsal of the auto-unseal restore on a scratch server. The Shamir restores were run; the auto-unseal one is written and not yet run.
