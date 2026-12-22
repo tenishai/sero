@@ -10,6 +10,8 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-22
+
 ### Added
 
 - **`/healthz` states the release.** The answer is `{"ok": true, "version": "<release>"}`,
