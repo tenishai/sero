@@ -9,6 +9,9 @@ The fake stores plaintext, which is how a test can prove the masked routes never
 return one.
 """
 
+import tomllib
+from pathlib import Path
+
 import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -175,7 +178,10 @@ def audit_rows(sessions, tool_name):
 def test_healthz_needs_no_identity(client):
     resp = client.get("/healthz")
     assert resp.status_code == 200
-    assert resp.json() == {"ok": True}
+    # It also says which release answers: the number the project is released under.
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    released = project["project"]["version"]
+    assert resp.json() == {"ok": True, "version": released}
 
 
 @pytest.mark.parametrize(

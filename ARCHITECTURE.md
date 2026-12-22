@@ -1,7 +1,7 @@
 ---
 card: repo-card:sero
 updated: 2026-11-23
-anchor: src/sero/web/app.py sha=bf60c3568431bbb36ed49bf331f704f4f73e6085
+anchor: src/sero/web/app.py sha=d816911e95c47df3f48e38a9cb662b96feb7dde5
 ---
 <!-- pyproject.toml is deliberately not anchored: Dependabot moves its pins weekly and the
      CI card check would fail every one of those PRs. The version named under STATE is kept

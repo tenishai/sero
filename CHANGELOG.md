@@ -10,6 +10,12 @@ point of view, not a list of commit subjects.
 
 ## [Unreleased]
 
+### Added
+
+- **`/healthz` states the release.** The answer is `{"ok": true, "version": "<release>"}`,
+  the number the code was released under, still with no sign-in. A service that runs beside Sero
+  can show which release is running. A probe that only reads the status code is unaffected.
+
 ## [0.1.5] - 2026-12-07
 
 ### Added

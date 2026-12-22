@@ -27,6 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.exceptions import HTTPException
 
+from sero import __version__
 from sero.apply.client import BaoConnection, BaoConnectionError, TokenAuth, connect
 from sero.config.teams import ConfigError
 from sero.datastore import engine as datastore
@@ -118,9 +119,11 @@ def create_app(
     _register_error_handlers(app)
 
     @app.get("/healthz", include_in_schema=False)
-    def healthz() -> dict[str, bool]:
-        """Liveness. Unauthenticated on purpose: a probe carries no identity."""
-        return {"ok": True}
+    def healthz() -> dict[str, bool | str]:
+        """Liveness. Unauthenticated on purpose: a probe carries no identity.
+        It also says which release answers, so whoever runs Sero beside other
+        services can show what is running without a sign-in."""
+        return {"ok": True, "version": __version__}
 
     app.include_router(routes_secrets.router, prefix=API_PREFIX)
     app.include_router(routes_admin.router, prefix=API_PREFIX)
