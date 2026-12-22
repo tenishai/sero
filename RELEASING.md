@@ -8,7 +8,9 @@ Nothing else builds a release image, and nobody uploads anything by hand.
 ## Cut a release
 
 1. Open a pull request titled `release: sero X.Y.Z` that
-   - sets `version` in `pyproject.toml` (and runs `uv lock` so the lock agrees),
+   - sets `version` in `pyproject.toml` (and runs `uv lock` so the lock agrees) and the same
+     number as `__version__` in `src/sero/__init__.py`, which `/healthz` answers (a test
+     fails when the two differ),
    - renames `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` and adds a new
      empty `## [Unreleased]` above it.
 2. Merge it once `ci` is green.

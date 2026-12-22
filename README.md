@@ -47,7 +47,7 @@ for the UI.
 git clone https://github.com/tenishai/sero && cd sero
 uv sync --frozen
 SERO_DATABASE_URL=sqlite:///./sero.db PYTHONPATH=src uv run python -m sero.web
-curl localhost:8000/healthz     # {"ok":true}
+curl localhost:8000/healthz     # {"ok":true,"version":"<release>"}
 ```
 
 In a second terminal:
