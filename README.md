@@ -16,7 +16,8 @@ Sero runs [OpenBao](https://github.com/openbao/openbao) for you and syncs its se
 - **Run it on a cluster.** Sero installs on its own:
   [docs/deployment-order.md](https://github.com/tenishai/sero/blob/main/docs/deployment-order.md) has the commands in order. It sits
   beside the tenish suite, which [stack](https://github.com/tenishai/stack) brings up on
-  [gojira](https://github.com/tenishai/gojira); stack does not install sero.
+  [gojira](https://github.com/tenishai/gojira); stack does not install sero. To try the suite on one
+  machine first, [bento](https://github.com/tenishai/bento) runs it in one container, sero included.
 
 ## Overview
 
@@ -76,7 +77,7 @@ projects, each usable on its own.
 | [gojira](https://github.com/tenishai/gojira) | deploys the workloads that read the secrets sero syncs |
 | [kobo](https://github.com/tenishai/kobo) | where people build agents |
 | [bab](https://github.com/tenishai/bab) | decides what an agent may do |
-| [liminal](https://github.com/tenishai/liminal) | the gateway agents reach tools through |
+| [agentgateway](https://agentgateway.dev) | the gateway agents reach tools through |
 | [noto](https://github.com/tenishai/noto) | observes |
 
 ## How it works
